@@ -1,5 +1,32 @@
 export type ToothCondition = 'healthy' | 'filling' | 'rct' | 'alert';
 
+export interface PatientProfile {
+  id: string;
+  name: string;
+  avatarInitials: string;
+  dob: string;
+  gender: string;
+  phone: string;
+  email: string;
+  address: string;
+  emergencyContact: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  emergencyContactRelation?: string;
+  insuranceProvider: string;
+  insurancePolicyNumber: string;
+  insuranceGroupNumber: string;
+  dentalHealthScore: number;
+  allergies: string[];
+  primaryDentist: string;
+  bloodType?: string;
+  preferredLanguage?: string;
+  hipaaConsentSigned?: boolean;
+  hipaaConsentDate?: string;
+  pinCode?: string;
+  memberSince?: string;
+}
+
 export interface ToothRecord {
   id: number; // FDI number, e.g. 11-18, 21-28, 31-38, 41-48
   name: string;
@@ -125,7 +152,7 @@ export interface MedicalRecordItem {
 export interface HipaaAuditLog {
   id: string;
   timestamp: string;
-  action: 'LOGIN' | 'VIEW_RECORD' | 'DECRYPT_DATA' | 'EXPORT_EHR' | 'UPDATE_PROFILE' | 'PAYMENT_PROCESSED' | 'PRESCRIPTION_ACCESSED';
+  action: 'LOGIN' | 'LOGOUT' | 'VIEW_RECORD' | 'DECRYPT_DATA' | 'EXPORT_EHR' | 'UPDATE_PROFILE' | 'CREATE_RECORD' | 'PAYMENT_PROCESSED' | 'PRESCRIPTION_ACCESSED';
   actorId: string;
   actorRole: string;
   targetResource: string;

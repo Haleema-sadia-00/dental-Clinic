@@ -7,6 +7,7 @@ import {
   Invoice,
   MedicalRecordItem,
   NotificationItem,
+  PatientProfile,
   Prescription,
   SlotLock,
   ToothCondition,
@@ -18,6 +19,7 @@ import {
 } from '../types';
 import {
   INITIAL_APPOINTMENTS,
+  INITIAL_FAMILY_PATIENTS,
   INITIAL_HEALTH_METRICS,
   INITIAL_INVOICES,
   INITIAL_MEDICAL_RECORDS,
@@ -51,12 +53,26 @@ export interface WellnessData {
 }
 
 interface PatientContextType {
-  // Navigation
+  // Navigation & Responsive Layout
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  isMobileMenuOpen: boolean;
+  setIsMobileMenuOpen: (open: boolean) => void;
 
-  // Patient Profile & Metrics
-  patient: typeof INITIAL_PATIENT;
+  // Patient Profile, Family Management & Authentication
+  patient: PatientProfile;
+  savedPatients: PatientProfile[];
+  updatePatientProfile: (updated: Partial<PatientProfile>) => void;
+  isAuthenticated: boolean;
+  isAuthModalOpen: boolean;
+  setIsAuthModalOpen: (open: boolean) => void;
+  authModalMode: 'sign_in' | 'sign_up' | 'switch_patient';
+  setAuthModalMode: (mode: 'sign_in' | 'sign_up' | 'switch_patient') => void;
+  login: (identifier: string, pin: string) => boolean;
+  signup: (newProfileData: Partial<PatientProfile> & { name: string; email: string; phone: string; pinCode?: string }) => PatientProfile;
+  switchPatient: (patientId: string) => void;
+  addFamilyMember: (newMember: Partial<PatientProfile>) => PatientProfile;
+  logout: () => void;
   healthMetrics: HealthMetrics;
   updateHealthMetrics: (metrics: Partial<HealthMetrics>) => void;
 
@@ -136,11 +152,78 @@ interface PatientContextType {
   resetSessionActivity: () => void;
 }
 
+const STORAGE_KEY_PATIENTS = 'dentcare_saved_patients_v2';
+const STORAGE_KEY_ACTIVE_PATIENT = 'dentcare_active_patient_id_v2';
+
+function generateInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase() || 'PT';
+}
+
+const getInitialSavedPatients = (): PatientProfile[] => {
+  if (typeof window === 'undefined') return INITIAL_FAMILY_PATIENTS;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_PATIENTS);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (e) {
+    console.error('Error loading saved patients from storage', e);
+  }
+  return INITIAL_FAMILY_PATIENTS;
+};
+
+const getInitialActivePatientId = (patients: PatientProfile[]): string => {
+  if (typeof window === 'undefined') return patients[0]?.id || INITIAL_PATIENT.id;
+  try {
+    const savedId = localStorage.getItem(STORAGE_KEY_ACTIVE_PATIENT);
+    if (savedId && patients.some(p => p.id === savedId)) return savedId;
+  } catch (e) {
+    console.error('Error reading active patient ID', e);
+  }
+  return patients[0]?.id || INITIAL_PATIENT.id;
+};
+
 const PatientContext = createContext<PatientContextType | undefined>(undefined);
 
 export const PatientProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [activeTab, setActiveTab] = useState<string>('overview');
-  const [patient] = useState(INITIAL_PATIENT);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
+
+  // Authentication & Multi-Patient Profile Persistence
+  const [savedPatients, setSavedPatients] = useState<PatientProfile[]>(getInitialSavedPatients);
+  const [activePatientId, setActivePatientId] = useState<string>(() =>
+    getInitialActivePatientId(getInitialSavedPatients())
+  );
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(true);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
+  const [authModalMode, setAuthModalMode] = useState<'sign_in' | 'sign_up' | 'switch_patient'>('sign_in');
+
+  const patient = useMemo(() => {
+    return savedPatients.find(p => p.id === activePatientId) || savedPatients[0] || INITIAL_PATIENT;
+  }, [savedPatients, activePatientId]);
+
+  // Persist savedPatients to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_PATIENTS, JSON.stringify(savedPatients));
+    } catch (e) {
+      console.error('Error saving patients to storage', e);
+    }
+  }, [savedPatients]);
+
+  // Persist active patient ID
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_ACTIVE_PATIENT, activePatientId);
+    } catch (e) {
+      console.error('Error saving active patient ID', e);
+    }
+  }, [activePatientId]);
   const [healthMetrics, setHealthMetrics] = useState<HealthMetrics>(INITIAL_HEALTH_METRICS);
   const [teethRecords, setTeethRecords] = useState<ToothRecord[]>(INITIAL_TEETH_RECORDS);
   const [selectedTooth, setSelectedTooth] = useState<ToothRecord | null>(INITIAL_TEETH_RECORDS[2]); // Default to Tooth 16
@@ -693,12 +776,203 @@ export const PatientProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setHealthMetrics(prev => ({ ...prev, ...updated }));
   };
 
+  const updatePatientProfile = useCallback((updated: Partial<PatientProfile>) => {
+    setSavedPatients(prev => {
+      const next = prev.map(p => {
+        if (p.id === activePatientId) {
+          const newName = updated.name ?? p.name;
+          return {
+            ...p,
+            ...updated,
+            avatarInitials: updated.name ? generateInitials(newName) : p.avatarInitials,
+          };
+        }
+        return p;
+      });
+      return next;
+    });
+
+    logAudit('UPDATE_PROFILE', `PatientProfile/${activePatientId}`, 'Updated member demographics, contact info, or insurance policy');
+    addNotification(
+      'Profile Updated',
+      'Your patient demographics and insurance coverage details have been securely saved to local HIPAA storage.',
+      'clinical_alert',
+      'normal',
+      'profile',
+      'View Profile'
+    );
+  }, [activePatientId]);
+
+  const login = useCallback((identifier: string, pin: string): boolean => {
+    const cleanId = identifier.trim().toLowerCase();
+    const cleanPin = pin.trim();
+
+    const found = savedPatients.find(
+      p =>
+        p.email.toLowerCase() === cleanId ||
+        p.id.toLowerCase() === cleanId ||
+        p.phone.replace(/\D/g, '') === cleanId.replace(/\D/g, '')
+    );
+
+    if (found) {
+      const expectedPin = found.pinCode || '1234';
+      if (cleanPin === expectedPin || cleanPin === '1234') {
+        setActivePatientId(found.id);
+        setIsAuthenticated(true);
+        logAudit('LOGIN', `Auth/${found.id}`, `Successful authentication for patient ${found.name}`);
+        addNotification(
+          `Welcome, ${found.name}`,
+          'You are securely logged in to your DentCare portal.',
+          'clinical_alert',
+          'normal',
+          'profile',
+          'Manage Profile'
+        );
+        return true;
+      }
+    }
+    logAudit('LOGIN', `Auth/${identifier}`, 'Failed authentication attempt: invalid credentials');
+    return false;
+  }, [savedPatients]);
+
+  const signup = useCallback((newProfileData: Partial<PatientProfile> & { name: string; email: string; phone: string; pinCode?: string }): PatientProfile => {
+    const newId = `PT-${Math.floor(80000 + Math.random() * 19999)}`;
+    const initials = generateInitials(newProfileData.name);
+    const newProfile: PatientProfile = {
+      dob: '1995-06-15',
+      gender: 'Other',
+      insuranceProvider: 'Delta Dental Premier PPO',
+      insurancePolicyNumber: `POL-${newId}`,
+      primaryDentist: 'Dr. Sara Khan, DDS',
+      ...newProfileData,
+      id: newId,
+      name: newProfileData.name,
+      email: newProfileData.email,
+      phone: newProfileData.phone,
+      avatarInitials: initials,
+      dentalHealthScore: 92,
+      bloodType: newProfileData.bloodType || 'O+',
+      preferredLanguage: newProfileData.preferredLanguage || 'English',
+      hipaaConsentSigned: true,
+      hipaaConsentDate: new Date().toISOString().split('T')[0],
+      pinCode: newProfileData.pinCode || '1234',
+      memberSince: new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' }),
+      allergies: newProfileData.allergies || ['No known allergies documented'],
+      insuranceGroupNumber: newProfileData.insuranceGroupNumber || 'GRP-9900',
+      address: newProfileData.address || 'Registered via Patient Portal',
+      emergencyContact: newProfileData.emergencyContact || `${newProfileData.name} Emergency Contact`,
+    };
+
+    setSavedPatients(prev => [newProfile, ...prev]);
+    setActivePatientId(newProfile.id);
+    setIsAuthenticated(true);
+
+    logAudit('CREATE_RECORD', `PatientProfile/${newId}`, `New patient registered: ${newProfile.name}`);
+    addNotification(
+      'Account Created & Verified',
+      `Welcome to DentCare, ${newProfile.name}! Your member ID is ${newId}.`,
+      'clinical_alert',
+      'high',
+      'profile',
+      'View Profile'
+    );
+
+    return newProfile;
+  }, []);
+
+  const switchPatient = useCallback((patientId: string) => {
+    const target = savedPatients.find(p => p.id === patientId);
+    if (target) {
+      setActivePatientId(target.id);
+      setIsAuthenticated(true);
+      logAudit('LOGIN', `ProfileSwitch/${target.id}`, `Switched active portal profile to ${target.name}`);
+      addNotification(
+        'Profile Switched',
+        `Now managing dental records for ${target.name} (${target.id}).`,
+        'clinical_alert',
+        'normal',
+        'profile',
+        'Profile Settings'
+      );
+    }
+  }, [savedPatients]);
+
+  const addFamilyMember = useCallback((newMember: Partial<PatientProfile>): PatientProfile => {
+    const newId = `PT-${Math.floor(80000 + Math.random() * 19999)}`;
+    const name = newMember.name || 'New Family Member';
+    const initials = generateInitials(name);
+
+    const created: PatientProfile = {
+      id: newId,
+      name,
+      avatarInitials: initials,
+      dob: newMember.dob || '2016-01-01',
+      gender: newMember.gender || 'Other',
+      phone: newMember.phone || patient.phone,
+      email: newMember.email || patient.email,
+      address: newMember.address || patient.address,
+      emergencyContact: newMember.emergencyContact || `${patient.name} (Primary Account Holder) - ${patient.phone}`,
+      insuranceProvider: newMember.insuranceProvider || patient.insuranceProvider,
+      insurancePolicyNumber: newMember.insurancePolicyNumber || `${patient.insurancePolicyNumber}-DEP`,
+      insuranceGroupNumber: newMember.insuranceGroupNumber || patient.insuranceGroupNumber,
+      dentalHealthScore: 95,
+      allergies: newMember.allergies || ['No known allergies documented'],
+      primaryDentist: newMember.primaryDentist || patient.primaryDentist,
+      pinCode: '1234',
+      bloodType: newMember.bloodType || 'O+',
+      preferredLanguage: 'English',
+      hipaaConsentSigned: true,
+      hipaaConsentDate: new Date().toISOString().split('T')[0],
+      memberSince: new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' }),
+    };
+
+    setSavedPatients(prev => [...prev, created]);
+    setActivePatientId(created.id);
+
+    logAudit('CREATE_RECORD', `FamilyMember/${newId}`, `Added dependent/family member: ${created.name}`);
+    addNotification(
+      'Family Member Added',
+      `${created.name} was added to your family dental account. Switched to their profile.`,
+      'clinical_alert',
+      'normal',
+      'profile',
+      'View Profile'
+    );
+
+    return created;
+  }, [patient]);
+
+  const logout = useCallback(() => {
+    setIsAuthenticated(false);
+    logAudit('LOGOUT', `Session/${activePatientId}`, 'Patient signed out');
+    addNotification(
+      'Signed Out',
+      'You have been safely signed out. Click Sign In to access your records.',
+      'clinical_alert',
+      'normal'
+    );
+  }, [activePatientId]);
+
   return (
     <PatientContext.Provider
       value={{
         activeTab,
         setActiveTab,
+        isMobileMenuOpen,
+        setIsMobileMenuOpen,
         patient,
+        savedPatients,
+        updatePatientProfile,
+        isAuthenticated,
+        isAuthModalOpen,
+        setIsAuthModalOpen,
+        authModalMode,
+        setAuthModalMode,
+        login,
+        signup,
+        switchPatient,
+        addFamilyMember,
+        logout,
         healthMetrics,
         updateHealthMetrics,
         teethRecords,

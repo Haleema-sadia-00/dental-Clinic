@@ -180,25 +180,25 @@ export const GeminiChatbot: React.FC<GeminiChatbotProps> = ({ embedded = false }
   const containerClasses = embedded
     ? 'w-full h-[650px] bg-white rounded-2xl border border-[#C9DADA] shadow-xs flex flex-col overflow-hidden'
     : isExpanded
-    ? 'fixed inset-4 sm:inset-10 z-50 bg-white rounded-2xl shadow-2xl border border-[#C9DADA] flex flex-col overflow-hidden'
+    ? 'fixed inset-2 sm:inset-10 z-50 bg-white rounded-2xl shadow-2xl border border-[#C9DADA] flex flex-col overflow-hidden'
     : isMinimized
-    ? 'fixed bottom-4 right-4 z-50 w-80 bg-white rounded-xl shadow-xl border border-[#C9DADA] overflow-hidden'
-    : 'fixed bottom-4 right-4 z-50 w-[95vw] sm:w-[440px] h-[580px] bg-white rounded-2xl shadow-2xl border border-[#C9DADA] flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-300';
+    ? 'fixed bottom-20 md:bottom-5 right-4 z-50 w-72 sm:w-80 bg-white rounded-xl shadow-xl border border-[#C9DADA] overflow-hidden'
+    : 'fixed inset-x-2 bottom-20 md:bottom-5 md:right-5 md:inset-x-auto z-50 w-auto md:w-[440px] h-[520px] sm:h-[580px] max-h-[78vh] bg-white rounded-2xl shadow-2xl border border-[#C9DADA] flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-300';
 
   if (!isGeminiChatOpen && !embedded) {
     return (
       <button
         onClick={() => setIsGeminiChatOpen(true)}
-        className="fixed bottom-5 right-5 z-40 bg-[#004D4D] hover:bg-[#008080] text-white px-4 py-3 rounded-full shadow-xl flex items-center gap-2.5 transition-all transform hover:scale-105 cursor-pointer border-2 border-white"
+        className="fixed bottom-20 md:bottom-5 right-4 md:right-5 z-40 bg-[#004D4D] hover:bg-[#008080] text-white px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-full shadow-xl flex items-center gap-2 transition-all transform hover:scale-105 cursor-pointer border-2 border-white"
         aria-label="Open AI Dental Wellness Assistant"
       >
-        <span className="relative flex h-3 w-3">
+        <span className="relative flex h-2.5 w-2.5">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF6F61] opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-3 w-3 bg-[#FF6F61]"></span>
+          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#FF6F61]"></span>
         </span>
         <Sparkles className="w-4 h-4 text-[#FF6F61]" />
-        <span className="text-xs font-extrabold tracking-wide">AI Dental Concierge</span>
-        <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded font-mono">Gemini</span>
+        <span className="text-xs font-extrabold tracking-wide">AI Concierge</span>
+        <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded font-mono hidden sm:inline">Gemini</span>
       </button>
     );
   }

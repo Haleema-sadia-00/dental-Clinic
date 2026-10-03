@@ -251,13 +251,13 @@ export const WellnessRemindersPanel: React.FC = () => {
         </div>
 
         {/* Milestone markers along the recall timeline */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4 pt-3 border-t border-[#E6F2F2] text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mt-4 pt-3 border-t border-[#E6F2F2] text-xs">
           <div className="space-y-0.5">
             <div className="flex items-center gap-1 font-bold text-[#004D4D]">
               <span className="w-2 h-2 rounded-full bg-[#008080]"></span>
               <span>Month 0: Scaling Complete</span>
             </div>
-            <p className="text-[11px] text-[#3E6B6B]">Sep 12 · Calculus debrided, fluoride varnish applied</p>
+            <p className="text-[11px] text-[#3E6B6B]">Sep 12 · Calculus debrided, polish applied</p>
           </div>
 
           <div className="space-y-0.5">
@@ -286,9 +286,9 @@ export const WellnessRemindersPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* Interactive Milestone Simulator Bar (For Testing Overdue, Due Soon, Current States) */}
-      <div className="bg-[#F8FAFA] border-2 border-dashed border-[#008080]/40 rounded-2xl p-4.5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
+      {/* Interactive Milestone Simulator Bar */}
+      <div className="bg-[#F8FAFA] border-2 border-dashed border-[#008080]/40 rounded-2xl p-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
             <Zap className="w-4 h-4 text-[#008080]" />
             <h4 className="font-extrabold text-sm text-[#004D4D]">
@@ -296,11 +296,11 @@ export const WellnessRemindersPanel: React.FC = () => {
             </h4>
           </div>
           <span className="text-xs text-[#3E6B6B]">
-            Simulate time elapsed from last visit date to preview how notifications and warnings trigger.
+            Simulate time elapsed from last visit date to preview how notifications trigger.
           </span>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           {simulationPresets.map(preset => {
             const isSelected = simulatedDaysOffset === preset.days;
             return (
@@ -326,41 +326,41 @@ export const WellnessRemindersPanel: React.FC = () => {
       </div>
 
       {/* Sub-Tab Navigation: Reminders vs Preferences vs Dispatch Logs */}
-      <div className="flex border-b border-[#C9DADA] gap-6 text-sm font-semibold">
+      <div className="flex border-b border-[#C9DADA] gap-2 sm:gap-6 text-xs sm:text-sm font-semibold overflow-x-auto no-scrollbar whitespace-nowrap pb-1">
         <button
           onClick={() => setActiveSubTab('reminders')}
-          className={`pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
+          className={`pb-2.5 px-1 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 ${
             activeSubTab === 'reminders'
               ? 'border-[#008080] text-[#004D4D]'
               : 'border-transparent text-[#3E6B6B] hover:text-[#004D4D]'
           }`}
         >
           <BellRing className="w-4 h-4" />
-          <span>Active Wellness Reminders ({wellnessData.reminders.length})</span>
+          <span>Active Reminders ({wellnessData.reminders.length})</span>
         </button>
 
         <button
           onClick={() => setActiveSubTab('preferences')}
-          className={`pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
+          className={`pb-2.5 px-1 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 ${
             activeSubTab === 'preferences'
               ? 'border-[#008080] text-[#004D4D]'
               : 'border-transparent text-[#3E6B6B] hover:text-[#004D4D]'
           }`}
         >
           <Sliders className="w-4 h-4" />
-          <span>Reminder Preferences</span>
+          <span>Preferences & Timing</span>
         </button>
 
         <button
           onClick={() => setActiveSubTab('dispatch_logs')}
-          className={`pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
+          className={`pb-2.5 px-1 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 ${
             activeSubTab === 'dispatch_logs'
               ? 'border-[#008080] text-[#004D4D]'
               : 'border-transparent text-[#3E6B6B] hover:text-[#004D4D]'
           }`}
         >
           <Smartphone className="w-4 h-4" />
-          <span>Simulated Multi-Channel Dispatches</span>
+          <span>Multi-Channel Logs</span>
         </button>
       </div>
 
@@ -382,7 +382,7 @@ export const WellnessRemindersPanel: React.FC = () => {
                 <div className="space-y-2 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider shrink-0 ${
                         reminder.priority === 'urgent'
                           ? 'bg-[#FF6F61] text-white'
                           : reminder.priority === 'high'
@@ -392,15 +392,15 @@ export const WellnessRemindersPanel: React.FC = () => {
                     >
                       {reminder.type.replace('_', ' ')}
                     </span>
-                    <span className="text-xs text-[#3E6B6B]">
-                      Last visit: <strong className="text-[#004D4D]">{reminder.lastVisitDate}</strong> ({reminder.daysSinceLastVisit} days ago)
+                    <span className="text-xs text-[#3E6B6B] whitespace-nowrap">
+                      Last visit: <strong className="text-[#004D4D]">{reminder.lastVisitDate}</strong> ({reminder.daysSinceLastVisit}d ago)
                     </span>
-                    <span className="text-xs text-[#3E6B6B]">
+                    <span className="text-xs text-[#3E6B6B] whitespace-nowrap">
                       Target: <strong className="text-[#004D4D]">{reminder.targetDate}</strong>
                     </span>
                   </div>
 
-                  <h4 className="text-base font-bold text-[#004D4D]">
+                  <h4 className="text-sm sm:text-base font-bold text-[#004D4D] break-words">
                     {reminder.title}
                   </h4>
 
