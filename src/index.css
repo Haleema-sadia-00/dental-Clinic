@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+:root {
+  --primary-teal: #008080;
+  --deep-teal: #004D4D;
+  --soft-mint: #E6F2F2;
+  --coral: #FF6F61;
+  --bg-page: #F8FAFA;
+  --border-teal: #C9DADA;
+  --text-dark: #0F2A2A;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+  background-color: #F8FAFA;
+  color: #0F2A2A;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Custom scrollbars matching teal aesthetic */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #F8FAFA;
+}
+::-webkit-scrollbar-thumb {
+  background: #C9DADA;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #008080;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

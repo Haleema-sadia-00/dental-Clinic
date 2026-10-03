@@ -1,0 +1,8 @@
+{
+  "name": "Remix DentCare - Patient Health Portal \u0026 Dental EHR",
+  "description": "HIPAA-compliant dental patient portal featuring end-to-end encrypted medical records, smart appointment scheduling with optimistic locking, FDI tooth chart history, e-prescription locker, real-time messaging, and billing management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
